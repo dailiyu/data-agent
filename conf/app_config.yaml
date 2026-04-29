@@ -1,0 +1,26 @@
+app:
+  name: data-agent
+  env: local
+
+mysql:
+  host: localhost
+  port: 3306
+  user: atguigu
+  password: Atguigu.123
+  databases:
+    metadata: meta
+    warehouse: dw
+
+elasticsearch:
+  url: http://localhost:9200
+
+kibana:
+  url: http://localhost:5601
+
+qdrant:
+  http_url: http://localhost:6333
+  grpc_url: http://localhost:6334
+
+embedding:
+  url: http://localhost:8081
+  model: bge-large-zh-v1.5
