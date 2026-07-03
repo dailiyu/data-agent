@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Agent</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --ink: #172033;
+        --muted: #687282;
+        --line: #dfe3ea;
+        --accent: #256f6c;
+        --accent-strong: #174d4b;
+        --soft: #e8f3f1;
+        --code: #111827;
+        --warn: #9f4f16;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        background: var(--bg);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+
+      .topbar {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 28px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 760;
+      }
+
+      .mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .ghost-button {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        color: var(--ink);
+        background: #fff;
+        cursor: pointer;
+      }
+
+      .ghost-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      .workspace {
+        width: min(1180px, calc(100vw - 32px));
+        margin: 24px auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 18px;
+      }
+
+      .chat,
+      .inspector {
+        min-height: calc(100vh - 160px);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .chat {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        overflow: hidden;
+      }
+
+      .messages {
+        padding: 24px;
+        overflow-y: auto;
+      }
+
+      .empty {
+        height: 100%;
+        display: grid;
+        align-content: center;
+        gap: 16px;
+        color: var(--muted);
+      }
+
+      .empty h1 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 30px;
+        letter-spacing: 0;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .suggestions button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 12px;
+        color: var(--ink);
+        background: #fff;
+        cursor: pointer;
+      }
+
+      .message {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+
+      .message.user {
+        justify-items: end;
+      }
+
+      .bubble {
+        max-width: 78%;
+        padding: 13px 15px;
+        border-radius: 8px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+      }
+
+      .user .bubble {
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .assistant .bubble {
+        border: 1px solid var(--line);
+        background: #fbfcfd;
+      }
+
+      .thinking-card {
+        width: min(680px, 92%);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fbfcfd;
+        overflow: hidden;
+      }
+
+      .thinking-header {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border: 0;
+        padding: 12px 14px;
+        color: var(--ink);
+        background: #fff;
+        cursor: pointer;
+      }
+
+      .thinking-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+      }
+
+      .pulse {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 0 rgba(37, 111, 108, 0.36);
+        animation: pulse 1.4s infinite;
+      }
+
+      .thinking-card.done .pulse {
+        animation: none;
+        box-shadow: none;
+      }
+
+      .thinking-subtitle {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .chevron {
+        color: var(--muted);
+        transition: transform 0.18s ease;
+      }
+
+      .thinking-card.open .chevron {
+        transform: rotate(180deg);
+      }
+
+      .thinking-body {
+        padding: 4px 14px 14px;
+      }
+
+      .step-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .thought-step {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 9px;
+        align-items: start;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .step-dot {
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: #fff;
+      }
+
+      .step-dot::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #b6beca;
+      }
+
+      .thought-step.active .step-dot {
+        border-color: rgba(37, 111, 108, 0.45);
+        background: var(--soft);
+      }
+
+      .thought-step.active .step-dot::after {
+        background: var(--accent);
+        animation: blink 1s infinite;
+      }
+
+      .thought-step.done .step-dot::after {
+        background: var(--accent);
+      }
+
+      .step-copy {
+        min-width: 0;
+      }
+
+      .step-name {
+        color: var(--ink);
+        font-weight: 650;
+      }
+
+      .step-detail {
+        margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .typing {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .typing i {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.45;
+        animation: typing 1.15s infinite;
+      }
+
+      .typing i:nth-child(2) {
+        animation-delay: 0.16s;
+      }
+
+      .typing i:nth-child(3) {
+        animation-delay: 0.32s;
+      }
+
+      .composer {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        padding: 16px;
+        border-top: 1px solid var(--line);
+        background: #fff;
+      }
+
+      textarea {
+        min-height: 48px;
+        max-height: 120px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 13px 14px;
+        outline: none;
+      }
+
+      textarea:focus {
+        border-color: var(--accent);
+      }
+
+      .send {
+        width: 96px;
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      .send:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .inspector {
+        padding: 18px;
+        overflow: auto;
+      }
+
+      .inspector h2 {
+        margin: 0 0 14px;
+        font-size: 18px;
+      }
+
+      .event {
+        position: relative;
+        padding: 12px;
+        margin-bottom: 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .event-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-weight: 700;
+      }
+
+      .event-type {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .event.live {
+        border-color: rgba(37, 111, 108, 0.35);
+        background: #fbfffe;
+      }
+
+      .event.live::before {
+        content: "";
+        position: absolute;
+        left: 10px;
+        top: 17px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .event.live .event-title {
+        padding-left: 14px;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(37, 111, 108, 0.32);
+        }
+        70% {
+          box-shadow: 0 0 0 9px rgba(37, 111, 108, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(37, 111, 108, 0);
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes typing {
+        0%,
+        80%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.35;
+        }
+        40% {
+          transform: translateY(-3px);
+          opacity: 1;
+        }
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .pill {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        border-radius: 999px;
+        padding: 5px 8px;
+        color: var(--accent-strong);
+        background: var(--soft);
+        font-size: 12px;
+      }
+
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        border-radius: 8px;
+        padding: 10px;
+        color: #e5e7eb;
+        background: var(--code);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .error {
+        color: var(--warn);
+      }
+
+      @media (max-width: 900px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        .chat,
+        .inspector {
+          min-height: auto;
+        }
+
+        .bubble {
+          max-width: 92%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="mark">AI</div>
+          <div>掌柜问数助手</div>
+        </div>
+        <div class="top-actions">
+          <button class="ghost-button" :disabled="loading" @click="resetConversation">新对话</button>
+          <div class="status">{{ loading ? "分析中" : "就绪" }}</div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="chat">
+          <div class="messages">
+            <div v-if="messages.length === 0" class="empty">
+              <h1>问一句业务问题，直接查数</h1>
+              <p>我会召回指标和字段，生成 SQL，执行查询，再把结果整理成回答。</p>
+              <div class="suggestions">
+                <button @click="useSuggestion('查询华东地区销售额')">查询华东地区销售额</button>
+                <button @click="useSuggestion('查询订单量')">查询订单量</button>
+                <button @click="useSuggestion('查询黄金会员客单价')">查询黄金会员客单价</button>
+              </div>
+            </div>
+
+            <div
+              v-for="message in messages"
+              :key="message.id"
+              class="message"
+              :class="message.role"
+            >
+              <div
+                v-if="message.role === 'assistant' && message.events"
+                class="thinking-card"
+                :class="{ open: message.thinkingOpen, done: !loading }"
+              >
+                <button class="thinking-header" @click="message.thinkingOpen = !message.thinkingOpen">
+                  <div class="thinking-title">
+                    <span class="pulse"></span>
+                    <span>{{ message.thinkingTitle || "分析执行过程" }}</span>
+                  </div>
+                  <div class="thinking-subtitle">
+                    {{ message.events.length }} 个步骤
+                    <span class="chevron">⌄</span>
+                  </div>
+                </button>
+                <div v-if="message.thinkingOpen" class="thinking-body">
+                  <div class="step-list">
+                    <div
+                      v-for="step in assistantSteps(message)"
+                      :key="step.id"
+                      class="thought-step"
+                      :class="step.status"
+                    >
+                      <span class="step-dot"></span>
+                      <div class="step-copy">
+                        <div class="step-name">{{ step.title }}</div>
+                        <div class="step-detail">
+                          {{ step.detail }}
+                          <span v-if="step.status === 'active'" class="typing">
+                            <i></i><i></i><i></i>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div v-if="message.content" class="bubble">{{ message.content }}</div>
+            </div>
+          </div>
+
+          <form class="composer" @submit.prevent="send">
+            <textarea
+              v-model="question"
+              placeholder="输入问题，例如：查询华东地区销售额"
+              @keydown.enter.exact.prevent="send"
+            ></textarea>
+            <button class="send" :disabled="loading || !question.trim()">
+              发送
+            </button>
+          </form>
+        </section>
+
+        <aside class="inspector">
+          <h2>执行过程</h2>
+          <div v-if="events.length === 0" class="event">
+            <div class="event-title">等待问题 <span class="event-type">idle</span></div>
+            <div class="event-type">这里会展示关键词、召回、SQL 和执行结果。</div>
+          </div>
+
+          <div
+            v-for="event in events"
+            :key="event.id"
+            class="event"
+            :class="{ live: loading && event.id === events[events.length - 1]?.id }"
+          >
+            <div class="event-title">
+              {{ event.title }}
+              <span class="event-type">{{ event.type }}</span>
+            </div>
+
+            <template v-if="event.type === 'keywords'">
+              <div class="pill-row">
+                <span
+                  v-for="item in keywordItems(event.data)"
+                  :key="item"
+                  class="pill"
+                >{{ item }}</span>
+              </div>
+            </template>
+
+            <template v-else-if="event.type === 'intent'">
+              <div class="pill-row">
+                <span class="pill">{{ event.data.intent }}</span>
+                <span class="pill">置信度 {{ Number(event.data.confidence || 0).toFixed(2) }}</span>
+              </div>
+              <p class="event-type">{{ event.data.reason }}</p>
+            </template>
+
+            <template v-else-if="event.type === 'retrieval'">
+              <div class="pill-row">
+                <span
+                  v-for="item in retrievalItems(event.data)"
+                  :key="item"
+                  class="pill"
+                >{{ item }}</span>
+              </div>
+            </template>
+
+            <template v-else-if="event.type === 'sql'">
+              <pre>{{ event.data.final_sql || event.data.generated_sql || "暂无 SQL" }}</pre>
+              <p v-if="event.data.validation_error" class="error">{{ event.data.validation_error }}</p>
+            </template>
+
+            <template v-else-if="event.type === 'execution'">
+              <pre>{{ JSON.stringify(event.data.rows, null, 2) }}</pre>
+              <p v-if="event.data.error" class="error">{{ event.data.error }}</p>
+            </template>
+
+            <template v-else-if="Array.isArray(event.data)">
+              <div class="pill-row">
+                <span
+                  v-for="item in event.data"
+                  :key="item"
+                  class="pill"
+                >{{ item }}</span>
+              </div>
+            </template>
+
+            <template v-else>
+              <pre>{{ JSON.stringify(event.data, null, 2) }}</pre>
+            </template>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+      const SESSION_KEY = "data_agent_session_id";
+
+      function createSessionId() {
+        if (window.crypto && window.crypto.randomUUID) {
+          return window.crypto.randomUUID();
+        }
+
+        return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function getOrCreateSessionId() {
+        const existingSessionId = localStorage.getItem(SESSION_KEY);
+        if (existingSessionId) return existingSessionId;
+
+        const sessionId = createSessionId();
+        localStorage.setItem(SESSION_KEY, sessionId);
+        return sessionId;
+      }
+
+      createApp({
+        data() {
+          return {
+            sessionId: getOrCreateSessionId(),
+            question: "",
+            loading: false,
+            messages: [],
+            events: [],
+            nextId: 1,
+            nextEventId: 1,
+          };
+        },
+        methods: {
+          useSuggestion(text) {
+            this.question = text;
+          },
+          keywordItems(data) {
+            return [...(data.extracted || []), ...(data.expanded || [])];
+          },
+          retrievalItems(data) {
+            return [
+              ...(data.metrics || []),
+              ...(data.columns || []),
+              ...(data.field_values || []),
+            ];
+          },
+          assistantSteps(message) {
+            const events = message.events || [];
+            const latestIndex = events.length - 1;
+            return events.map((event, index) => ({
+              id: event.id,
+              title: event.title,
+              detail: this.eventDetail(event),
+              status: this.loading && index === latestIndex ? "active" : "done",
+            }));
+          },
+          eventDetail(event) {
+            if (event.type === "start") return event.data.question || "接收问题";
+            if (event.type === "memory") {
+              return `读取 ${event.data.turn_count || 0} 轮历史`;
+            }
+            if (event.type === "resolved_question") {
+              return event.data.resolved_question || event.data.question || "补全当前问题";
+            }
+            if (event.type === "memory_saved") return "已保存本轮问答摘要";
+            if (event.type === "intent") {
+              return `${event.data.intent || "unknown"} · ${event.data.reason || "已完成识别"}`;
+            }
+            if (event.type === "keywords") {
+              return this.keywordItems(event.data).join("、") || "提取关键词";
+            }
+            if (event.type.startsWith("retrieve") || event.type.startsWith("filter")) {
+              return Array.isArray(event.data) && event.data.length
+                ? event.data.slice(0, 4).join("、")
+                : "暂无候选";
+            }
+            if (event.type === "retrieval") {
+              const items = this.retrievalItems(event.data);
+              return items.length ? items.slice(0, 4).join("、") : "合并候选";
+            }
+            if (event.type === "extra_context") return `生成 ${event.data.length || 0} 条上下文`;
+            if (event.type === "sql") return event.data.final_sql || event.data.generated_sql || "生成 SQL";
+            if (event.type === "validate_sql") return event.data.validation_error || "SQL 校验通过";
+            if (event.type === "correct_sql") return event.data.corrected_sql || event.data.error || "校正 SQL";
+            if (event.type === "execution") {
+              const rows = event.data.rows || [];
+              return event.data.error || `返回 ${rows.length} 行`;
+            }
+            if (event.type === "answer") return event.data.answer || "整理回答";
+            return "处理中";
+          },
+          async send() {
+            const text = this.question.trim();
+            if (!text || this.loading) return;
+
+            this.messages.push({ id: this.nextId++, role: "user", content: text });
+            const assistantMessage = {
+              id: this.nextId++,
+              role: "assistant",
+              content: "",
+              events: [],
+              thinkingOpen: true,
+              thinkingTitle: "正在分析问题",
+            };
+            this.messages.push(assistantMessage);
+            this.question = "";
+            this.loading = true;
+            this.events = [];
+
+            try {
+              const response = await fetch("/api/chat/stream", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: this.sessionId, question: text }),
+              });
+              if (!response.ok) {
+                const payload = await response.json();
+                throw new Error(payload.detail || "请求失败");
+              }
+
+              await this.readEventStream(response, assistantMessage);
+            } catch (error) {
+              assistantMessage.content = `抱歉，处理失败：${error.message}`;
+            } finally {
+              this.loading = false;
+            }
+          },
+          async resetConversation() {
+            const oldSessionId = this.sessionId;
+            this.sessionId = createSessionId();
+            localStorage.setItem(SESSION_KEY, this.sessionId);
+            this.messages = [];
+            this.events = [];
+            this.nextId = 1;
+            this.nextEventId = 1;
+
+            try {
+              await fetch("/api/session/reset", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: oldSessionId }),
+              });
+            } catch (error) {
+              console.warn("reset session failed", error);
+            }
+          },
+          async readEventStream(response, assistantMessage) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split("\n");
+              buffer = lines.pop() || "";
+
+              for (const line of lines) {
+                if (!line.trim()) continue;
+                this.handleStreamEvent(JSON.parse(line), assistantMessage);
+              }
+            }
+
+            if (buffer.trim()) {
+              this.handleStreamEvent(JSON.parse(buffer), assistantMessage);
+            }
+          },
+          handleStreamEvent(event, assistantMessage) {
+            if (event.type === "done") {
+              const payload = event.data || {};
+              assistantMessage.content = payload.final_answer || "没有生成回答。";
+              assistantMessage.thinkingTitle = "分析完成";
+              assistantMessage.thinkingOpen = false;
+              return;
+            }
+
+            if (event.type === "answer") {
+              assistantMessage.content = event.data.answer || assistantMessage.content;
+              assistantMessage.thinkingTitle = "正在整理回答";
+            }
+
+            const normalizedEvent = {
+              ...event,
+              id: this.nextEventId++,
+            };
+            assistantMessage.events.push(normalizedEvent);
+            this.events.push(normalizedEvent);
+          },
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>

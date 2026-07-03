@@ -105,10 +105,11 @@ class MysqlClientSingleton:
         database_key: str = DEFAULT_DATABASE_KEY,
     ) -> sessionmaker[Session]:
         if database_key not in cls._session_factories:
+            engine = cls.get_engine(database_key)
             with cls._lock:
                 if database_key not in cls._session_factories:
                     cls._session_factories[database_key] = sessionmaker(
-                        bind=cls.get_engine(database_key),
+                        bind=engine,
                         expire_on_commit=False,
                     )
 
@@ -148,10 +149,11 @@ class AsyncMysqlClientSingleton:
         database_key: str = DEFAULT_DATABASE_KEY,
     ) -> async_sessionmaker[AsyncSession]:
         if database_key not in cls._session_factories:
+            engine = await cls.get_engine(database_key)
             async with cls._lock:
                 if database_key not in cls._session_factories:
                     cls._session_factories[database_key] = async_sessionmaker(
-                        bind=await cls.get_engine(database_key),
+                        bind=engine,
                         expire_on_commit=False,
                     )
 

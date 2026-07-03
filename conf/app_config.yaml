@@ -4,7 +4,7 @@ app:
 
 mysql:
   host: localhost
-  port: 3306
+  port: 3307
   user: atguigu
   password: Atguigu.123
   databases:
@@ -24,3 +24,9 @@ qdrant:
 embedding:
   url: http://localhost:8081
   model: bge-large-zh-v1.5
+
+llm:
+  base_url: https://api.deepseek.com
+  model: deepseek-v4-flash
+  api_key_env: DEEPSEEK_API_KEY
+  timeout: 60

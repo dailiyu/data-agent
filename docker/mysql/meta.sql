@@ -1,10 +1,16 @@
 SET NAMES utf8mb4;
-CREATE DATABASE meta DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+CREATE DATABASE IF NOT EXISTS meta DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 GRANT ALL PRIVILEGES ON meta.* TO 'atguigu'@'%';
+GRANT ALL PRIVILEGES ON meta.* TO 'atguigu'@'localhost';
 
 USE meta;
 
+DROP TABLE IF EXISTS column_metric;
+DROP TABLE IF EXISTS metric_info;
+DROP TABLE IF EXISTS column_info;
 DROP TABLE IF EXISTS table_info;
+
 CREATE TABLE table_info
 (
     id          VARCHAR(64) PRIMARY KEY COMMENT '表编号',
@@ -13,9 +19,6 @@ CREATE TABLE table_info
     description TEXT COMMENT '表描述'
 );
 
-
-
-DROP TABLE IF EXISTS column_info;
 CREATE TABLE column_info
 (
     id          VARCHAR(64) PRIMARY KEY COMMENT '列编号',
@@ -28,7 +31,6 @@ CREATE TABLE column_info
     table_id    VARCHAR(64) COMMENT '所属表编号'
 );
 
-DROP TABLE IF EXISTS metric_info;
 CREATE TABLE metric_info
 (
     id               VARCHAR(64) PRIMARY KEY COMMENT '指标编码',
@@ -38,8 +40,6 @@ CREATE TABLE metric_info
     alias            JSON COMMENT '指标别名'
 );
 
-
-DROP TABLE IF EXISTS column_metric;
 CREATE TABLE column_metric
 (
     column_id VARCHAR(64) COMMENT '列编号',

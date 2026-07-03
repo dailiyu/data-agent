@@ -60,6 +60,14 @@ def test_mysql_session_factory_binds_to_engine():
     assert session_factory.kw["expire_on_commit"] is False
 
 
+def test_mysql_session_factory_can_be_created_before_engine_lookup():
+    MysqlClientSingleton.reset()
+
+    session_factory = get_mysql_session_factory("metadata")
+
+    assert session_factory.kw["bind"] is get_mysql_engine("metadata")
+
+
 def test_async_mysql_engine_is_singleton_for_same_database_key():
     async def run_test():
         await AsyncMysqlClientSingleton.reset_async()
@@ -110,6 +118,17 @@ def test_async_mysql_session_factory_binds_to_engine():
 
         assert session_factory.kw["bind"] is engine
         assert session_factory.kw["expire_on_commit"] is False
+
+    asyncio.run(run_test())
+
+
+def test_async_mysql_session_factory_can_be_created_before_engine_lookup():
+    async def run_test():
+        await AsyncMysqlClientSingleton.reset_async()
+
+        session_factory = await get_async_mysql_session_factory("metadata")
+
+        assert session_factory.kw["bind"] is await get_async_mysql_engine("metadata")
 
     asyncio.run(run_test())
 
